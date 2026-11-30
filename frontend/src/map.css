@@ -519,15 +519,25 @@ html[data-theme="dark"] .signout-button:hover { color: #fff; }
 
 /* Kibo UI Tree composition, styled for the current application shell. */
 .page-content:has(.development-page) { overflow: auto; }
-.development-page { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; align-content: start; gap: 18px; padding: 2px 0 28px; }
-.development-map-panel, .lot-catalog-panel { display: grid; gap: 12px; min-width: 0; padding: 18px; border: 1px solid #e0e6ed; border-radius: 14px; background: #fff; }
+.development-page { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; align-content: start; gap: 12px; padding: 2px 0 20px; container: development / inline-size; }
+.development-map-layout, .development-summary { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
+.development-map-panel, .lot-catalog-panel { display: grid; min-width: 0; border: 1px solid #e0e6ed; border-radius: 14px; background: #fff; }
+.lot-catalog-panel { gap: 10px; padding: 12px; }
+.development-map-panel > .section-heading { padding: 12px; }
+.development-summary > .period-balance { min-width: 0; margin: 0; padding: 12px; }
+.development-summary .period-balance h2 { margin: 4px 0; font-size: 18px; }
+.development-summary .period-balance header p:last-child { margin: 4px 0; }
 .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.map-heading-actions { display: flex; align-items: center; gap: 12px; }
+.map-heading-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .map-heading-actions .quiet-button, .map-print-footer .primary-button, .map-print-subheading .quiet-button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
 .section-heading h2 { margin: 4px 0 2px; color: #1b2a3e; font-size: 18px; letter-spacing: -.025em; }
 .section-heading p:last-child { margin: 0; color: #77849a; font-size: 12px; }
 .map-hint { color: #7c899d; font-size: 11px; }
-.lot-map.development-map { height: min(62vh, 680px); min-height: 340px; }
+.lot-map.development-map { height: min(62vh, 680px); min-height: 340px; border: 0; border-radius: 0 0 13px 13px; }
+.map-view-controls { position: absolute; inset: 8px 8px auto auto; z-index: 2; display: flex; flex-wrap: wrap; justify-content: end; gap: 4px; }
+.map-view-controls > button { min-width: 44px; min-height: 44px; padding: 0 8px; border: 1px solid #cbd5e1; border-radius: 8px; background: Field; color: FieldText; font: inherit; font-weight: 650; cursor: pointer; }
+.map-view-controls > button:disabled { opacity: .6; cursor: default; }
+.map-view-controls > .map-fit-control { position: static; font-size: 12px; }
 .kibo-tree { width: 100%; }
 .kibo-tree-view { display: grid; gap: 3px; }
 .kibo-tree-node { min-width: 0; }
@@ -547,10 +557,30 @@ html[data-theme="dark"] .signout-button:hover { color: #fff; }
 .status-vendido { background: #eaf0ff; color: #315caa; }
 .status-bloqueado { background: #fbe9e9; color: #a94949; }
 .empty-lots { margin: 0; padding: 28px; color: #768399; text-align: center; }
+.lot-catalog-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.lot-catalog-filters label { display: grid; flex: 1 1 150px; gap: 5px; font-size: 13px; font-weight: 600; }
+.lot-catalog-filters input { width: 100%; min-height: 44px; padding: 8px 10px; color: FieldText; background: Field; border: 1px solid #8492a6; border-radius: 8px; font: inherit; font-size: 16px; }
+.lot-catalog-filters button { min-height: 44px; }
+.lot-catalog-count { margin: 0; font-size: 13px; }
+.lot-status-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.lot-status-filters button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
+.lot-status-filters button[aria-pressed="true"] { border-color: Highlight; box-shadow: inset 0 0 0 1px Highlight; }
 .modal-backdrop { position: fixed; z-index: 50; inset: 0; display: grid; place-items: center; padding: 20px; background: #11192788; }
 .lot-modal { display: grid; width: min(100%, 620px); max-height: min(90vh, 760px); gap: 18px; overflow: auto; padding: 22px; border: 1px solid #dce4ed; border-radius: 16px; background: #fff; box-shadow: 0 20px 80px #11192740; }
 .lot-modal h2 { margin: 3px 0 0; color: #1b2a3e; font-size: 21px; }
 .lot-modal form { display: grid; gap: 16px; }
+.lot-modal.lot-detail-panel { box-sizing: border-box; width: 100%; min-width: 0; max-height: none; gap: 12px; padding: 12px; box-shadow: none; }
+.lot-detail-panel form { gap: 12px; }
+.lot-detail-panel .lot-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@container development (min-width: 680px) {
+  .development-map-layout:has(.lot-detail-panel) { grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); }
+  .development-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lot-modal.lot-detail-panel { max-height: calc(min(62vh, 680px) + 76px); }
+}
+@container development (680px <= width < 900px) {
+  .development-map-layout:has(.lot-detail-panel) .section-heading { flex-direction: column; align-items: start; gap: 8px; }
+  .development-map-layout:has(.lot-detail-panel) .map-hint { display: none; }
+}
 .lot-modal label { display: grid; gap: 6px; color: #56657a; font-size: 12px; font-weight: 600; }
 .lot-modal input, .lot-modal select, .lot-choice select { width: 100%; min-height: 40px; padding: 8px 11px; border: 1px solid #d8dfe8; border-radius: 8px; background: #fff; color: #1c2b3e; font: inherit; }
 .lot-facts { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
@@ -755,8 +785,18 @@ html[data-theme="dark"] .signout-button:hover { color: #fff; }
 .agenda-detail-meta { display: flex; flex-wrap: wrap; gap: 8px 16px; color: #66758a; font-size: 11px; }
 .agenda-detail-meta span { display: inline-flex; align-items: center; gap: 5px; }
 .agenda-no-area { padding: 20px; border: 1px dashed #dbe2ea; border-radius: 9px; color: #8490a1; font-size: 12px; text-align: center; }
+.app-shell .page-content { padding-top: 12px; }
+.app-shell :is(.data-page, .agenda-page, .stages-page) { gap: 12px; padding-bottom: 20px; }
+.app-shell .page-intro h2 { font-size: clamp(20px, 2.4vw, 24px); }
+@media (min-width: 721px) {
+  .app-shell .table-wrap :is(th, td) { padding: 8px 10px; }
+  .app-shell :is(.stage-activity-overview, .stage-summary-card, .transfer-period-summary) { padding: 12px; }
+  .app-shell :is(.stage-items-card, .stage-field-evidence-card) > header { padding: 12px; }
+  .lot-catalog-filters :is(input, button), .lot-status-filters button { min-height: 36px; }
+  .map-view-controls > button { min-width: 36px; min-height: 36px; }
+}
 @media (max-width: 720px) {
-  .development-map-panel, .lot-catalog-panel { padding: 12px; }
+  .development-map-panel > .section-heading, .lot-catalog-panel { padding: 12px; }
   .section-heading { align-items: start; flex-direction: column; gap: 6px; }
   .lot-map.development-map { height: 48vh; min-height: 300px; }
   .kibo-tree-label { align-items: start; flex-direction: column; gap: 1px; }

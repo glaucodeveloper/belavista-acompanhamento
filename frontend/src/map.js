@@ -19,7 +19,7 @@ function centroid(points) {
 }
 
 /** Renderiza a planta e informa a seleção de uma área do loteamento. */
-export async function mountLotMap(host, { onLotSelect, onStreetSelect, onSocialAreaSelect, selectedLotIds = [], selectedStreetSegmentIds = [], selectedSocialAreaIds = [], focusLotIds = [], focusStreetSegmentIds = [], selectionMode = false, onSelectionChange, selectionColor = '#2878ff', selectionColors = {}, onProgressPoint, onProgressStroke, onProgressSelect } = {}) {
+export async function mountLotMap(host, { onLotSelect, onStreetSelect, onSocialAreaSelect, selectedLotIds = [], selectedStreetSegmentIds = [], selectedSocialAreaIds = [], focusLotIds = [], focusStreetSegmentIds = [], selectionMode = false, onSelectionChange, selectionColor = '#2878ff', selectionColors = {}, onProgressPoint, onProgressStroke, onProgressSelect, zoomControls = false } = {}) {
   const [geometryResponse, mappingResponse] = await Promise.all([
     fetch(new URL('./assets/lotes.json', import.meta.url)),
     fetch(new URL('./assets/mapeamento.json', import.meta.url)),
@@ -114,13 +114,27 @@ export async function mountLotMap(host, { onLotSelect, onStreetSelect, onSocialA
   fitButton.className = 'map-fit-control';
   fitButton.textContent = 'Enquadrar planta';
   fitButton.setAttribute('aria-label', 'Mostrar a planta inteira');
-  fitButton.addEventListener('pointerdown', event => event.stopPropagation());
+  const controls = document.createElement('div');
+  controls.className = 'map-view-controls';
+  controls.setAttribute('role', 'group');
+  controls.setAttribute('aria-label', 'Controles do mapa');
+  const zoomButtons = [ ['−', 'Reduzir zoom', 0.8], ['+', 'Ampliar zoom', 1.25] ].map(([symbol, label, factor]) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = symbol;
+    button.setAttribute('aria-label', label);
+    button.addEventListener('click', () => zoomAt(factor, host.clientWidth / 2, host.clientHeight / 2));
+    return button;
+  });
+  if (zoomControls) controls.append(...zoomButtons, fitButton);
+  const navigation = zoomControls ? controls : fitButton;
+  navigation.addEventListener('pointerdown', event => event.stopPropagation());
   svg.querySelectorAll('[data-lot-id], [data-street-segment-id]').forEach(area => { area.style.pointerEvents = 'all'; area.style.cursor = 'pointer'; });
   svg.querySelectorAll('[data-social-area-id]').forEach(area => {
     area.style.pointerEvents = onSocialAreaSelect ? 'all' : 'none';
     if (onSocialAreaSelect) area.style.cursor = 'pointer';
   });
-  host.classList.add('lot-map'); host.replaceChildren(stage, fitButton);
+  host.classList.add('lot-map'); host.replaceChildren(stage, navigation);
   host.setAttribute('aria-label', 'Mapa do loteamento. Arraste para mover, use Ctrl e arraste para aproximar ou afastar, ou use dois dedos.');
   let scale = 1, minScale = 1, x = 0, y = 0, gesture = null;
   let progressAreas = [], progressDraft = [], progressDraftRings = [], progressDrawing = false, progressShape = 'free', progressSelectingBase = false, selectedProgressId = null, progressStroke = [], progressDraftColor = '#2878ff';
@@ -153,7 +167,14 @@ export async function mountLotMap(host, { onLotSelect, onStreetSelect, onSocialA
   const setProgress = ({ areas = [], draft = [], draftRings = [], drawing = false, shape = 'free', selectingBase = false, selectedId = null, draftColor = '#2878ff' }) => { progressAreas = areas; progressDraft = draft; progressDraftRings = draftRings; progressDrawing = drawing; progressShape = shape; progressSelectingBase = selectingBase; selectedProgressId = selectedId; progressDraftColor = /^#[0-9a-f]{6}$/i.test(draftColor) ? draftColor : '#2878ff'; if (!drawing) progressStroke = []; host.style.cursor = drawing ? 'crosshair' : ''; paintProgress(); };
   const pointers = new Map();
   const startTargets = new Map();
-  const render = () => { stage.style.transform = `translate(${x}px, ${y}px) scale(${scale})`; host.dataset.zoom = String(scale); };
+  const render = () => {
+    stage.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
+    host.dataset.zoom = String(scale);
+    if (zoomControls) {
+      zoomButtons[0].disabled = scale <= minScale;
+      zoomButtons[1].disabled = scale >= minScale * 12;
+    }
+  };
   const selected = new Set(selectedLotIds);
   const selectedStreetSegments = new Set(selectedStreetSegmentIds);
   const selectedSocialAreas = new Set(selectedSocialAreaIds);
@@ -185,6 +206,15 @@ export async function mountLotMap(host, { onLotSelect, onStreetSelect, onSocialA
     x = scaledWidth <= rect.width ? (rect.width - scaledWidth) / 2 : Math.min(0, Math.max(rect.width - scaledWidth, x));
     y = scaledHeight <= rect.height ? (rect.height - scaledHeight) / 2 : Math.min(0, Math.max(rect.height - scaledHeight, y));
   };
+  const zoomAt = (factor, anchorX, anchorY) => {
+    const before = scale;
+    scale = Math.max(minScale, Math.min(minScale * 12, before * factor));
+    const ratio = scale / before;
+    x = anchorX - (anchorX - x) * ratio;
+    y = anchorY - (anchorY - y) * ratio;
+    constrain();
+    render();
+  };
   fitButton.addEventListener('click', event => { event.stopPropagation(); fit(); });
   const resetGesture = () => {
     const values = [...pointers.values()];
@@ -194,11 +224,13 @@ export async function mountLotMap(host, { onLotSelect, onStreetSelect, onSocialA
     } else if (values.length === 1) gesture = { type: 'pan', point: values[0], x, y };
     else gesture = null;
   };
-  const fit = () => {
+  const centerView = zoom => {
     const rect = host.getBoundingClientRect(); if (!rect.width || !rect.height) return;
     minScale = Math.min(rect.width / WIDTH, rect.height / HEIGHT) * 0.95;
-    scale = minScale; x = (rect.width - WIDTH * scale) / 2; y = (rect.height - HEIGHT * scale) / 2; render();
+    scale = minScale * zoom; x = (rect.width - WIDTH * scale) / 2; y = (rect.height - HEIGHT * scale) / 2; render();
   };
+  const fit = () => centerView(1);
+  const resetView = () => centerView(zoomControls ? 1.2 : 1);
   const focusLots = ids => {
     const rect = host.getBoundingClientRect();
     const targets = mapping.mappings.filter(entry => ids.includes(entry.lotId)).flatMap(entry => geometry.lots[entry.greenPolygonId] || []).map(imagePoint);
@@ -295,11 +327,11 @@ export async function mountLotMap(host, { onLotSelect, onStreetSelect, onSocialA
   host.addEventListener('pointerup', end); host.addEventListener('pointercancel', end);
   host.addEventListener('wheel', event => {
     if (!event.ctrlKey) return;
-    event.preventDefault(); const point = position(event), before = scale;
-    scale = Math.max(minScale, Math.min(minScale * 12, scale * Math.exp(-event.deltaY * 0.0015)));
-    const ratio = scale / before; x = point.x - (point.x - x) * ratio; y = point.y - (point.y - y) * ratio; constrain(); render();
+    event.preventDefault();
+    const point = position(event);
+    zoomAt(Math.exp(-event.deltaY * 0.0015), point.x, point.y);
   }, { passive: false });
-  const observer = new ResizeObserver(() => { fit(); if (selected.size) focusLots([...selected]); else if (selectedStreetSegments.size) focusStreetSegments([...selectedStreetSegments]); }); observer.observe(host); fit(); paintSelection(); paintStreetSelection(); paintSocialAreaSelection();
+  const observer = new ResizeObserver(() => { resetView(); if (selected.size) focusLots([...selected]); else if (selectedStreetSegments.size) focusStreetSegments([...selectedStreetSegments]); }); observer.observe(host); resetView(); paintSelection(); paintStreetSelection(); paintSocialAreaSelection();
   if (focusLotIds.length) focusLots(focusLotIds);
   if (focusStreetSegmentIds.length) focusStreetSegments(focusStreetSegmentIds);
   return { setSelectedLotIds, setSelectedStreetSegmentIds, setSelectedSocialAreaIds, setSelectionColors, setProgress, focusLots, focusStreetSegments, fit, destroy() { observer.disconnect(); host.replaceChildren(); } };

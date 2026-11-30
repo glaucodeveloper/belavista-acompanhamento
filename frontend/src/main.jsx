@@ -146,20 +146,20 @@ function reconcileLotCatalog(savedLots) {
   return { lots, changed: signature(source) !== signature(lots) };
 }
 
-function MapView({ onLotSelect, className = '', selectionMode = false, selectedLotIds = [], onSelectionChange, selectionColors = {} }) {
+function MapView({ onLotSelect, className = '', selectionMode = false, selectedLotIds = [], onSelectionChange, selectionColors = {}, zoomControls = false }) {
   const ref = useRef(null);
   const mapId = useId();
   const mapRef = useRef(null), callbacksRef = useRef({});
   callbacksRef.current = { onLotSelect, onSelectionChange };
   useEffect(() => {
     let disposed = false;
-    mountLotMap(ref.current, { selectionMode, selectedLotIds, selectionColors, onLotSelect: lot => callbacksRef.current.onLotSelect?.(lot), onSelectionChange: (ids, lot) => callbacksRef.current.onSelectionChange?.(ids, lot) })
+    mountLotMap(ref.current, { selectionMode, selectedLotIds, selectionColors, zoomControls, onLotSelect: lot => callbacksRef.current.onLotSelect?.(lot), onSelectionChange: (ids, lot) => callbacksRef.current.onSelectionChange?.(ids, lot) })
       .then(value => { if (disposed) value?.destroy(); else { mapRef.current = value; } })
       .catch(error => { if (!disposed) ref.current.textContent = error.message; });
     const fitForPrint = () => mapRef.current?.fit();
     window.addEventListener('beforeprint', fitForPrint);
     return () => { disposed = true; window.removeEventListener('beforeprint', fitForPrint); mapRef.current?.destroy(); mapRef.current = null; };
-  }, [selectionMode]);
+  }, [selectionMode, zoomControls]);
   useEffect(() => { mapRef.current?.setSelectedLotIds(selectedLotIds); }, [selectedLotIds]);
   useEffect(() => { mapRef.current?.setSelectionColors(selectionColors); }, [selectionColors]);
   return <div id={`mapa-${mapId.replaceAll(':', '')}`} className={className} ref={ref} aria-label="Mapa do loteamento" />;
@@ -221,6 +221,11 @@ function MapPrintModal({ lots, onClose }) {
   </div>, document.body);
 }
 
+const lotStatuses = ['Disponível', 'Reservado', 'Vendido', 'Bloqueado'];
+const lotStatus = lot => lot.status || lotStatuses[0];
+const normalizeLotSearch = value => String(value ?? '').toLowerCase()
+  .replace(/(^|\D)0+(?=\d)/g, '$1').replace(/[^a-z0-9]/g, '');
+
 function LotDevelopmentPage({ lots, onSave, progression, rules, partners }) {
   const [selection, setSelection] = useState(null);
   const [choice, setChoice] = useState('');
@@ -229,9 +234,32 @@ function LotDevelopmentPage({ lots, onSave, progression, rules, partners }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [printMapOpen, setPrintMapOpen] = useState(false);
-  const groups = Object.groupBy(lots, lot => lot.quadra || 'Sem quadra');
-  const candidates = selection ? selection.catalogLabel
-    ? lots.filter(lot => lot.label === selection.catalogLabel)
+  const [lotSearch, setLotSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [catalogOpen, setCatalogOpen] = useState(false);
+  const catalogId = useId();
+  const searchRef = useRef(null);
+  const detailHeadingRef = useRef(null);
+  useEffect(() => { if (selection) detailHeadingRef.current?.focus(); }, [selection]);
+  const query = normalizeLotSearch(lotSearch);
+  const filtering = Boolean(query || statusFilter);
+  const statusCounts = new Map(lotStatuses.map(value => [value, 0]));
+  for (const lot of lots) {
+    const value = lotStatus(lot);
+    statusCounts.set(value, (statusCounts.get(value) || 0) + 1);
+  }
+  const visibleLots = lots.filter(lot => {
+    if (statusFilter && lotStatus(lot) !== statusFilter) return false;
+    if (!query) return true;
+    if (/^\d+$/.test(query)) return normalizeLotSearch(lot.lot) === query;
+    const quadra = normalizeLotSearch(lot.quadra);
+    return normalizeLotSearch(lot.label) === query || quadra === query
+      || (!/\d$/.test(query) && quadra.startsWith(query));
+  });
+  const groups = Object.groupBy(visibleLots, lot => lot.quadra || 'Sem quadra');
+  const candidates = selection ? selection.catalogId
+    ? lots.filter(lot => lot.id === selection.catalogId)
+    : selection.catalogLabel ? lots.filter(lot => lot.label === selection.catalogLabel)
     : lots.filter(lot => Number(lot.lot) === Number(selection.number) || lot.label === selection.lotId)
     : [];
   const selected = candidates.find(lot => lot.id === choice)
@@ -264,17 +292,31 @@ function LotDevelopmentPage({ lots, onSave, progression, rules, partners }) {
     } catch (err) { setError(err.message); } finally { setBusy(false); }
   }
   return <div className="development-page">
-    <section className="development-map-panel"><div className="section-heading"><div><p className="eyebrow">PLANTA INTERATIVA</p><h2>Mapa do loteamento</h2><p>Toque em um lote para registrar entrada e situação.</p></div><div className="map-heading-actions"><span className="map-hint">Ctrl + roda do mouse para zoom</span><button type="button" className="quiet-button map-print-trigger" onClick={() => setPrintMapOpen(true)}><Printer size={15} /> Imprimir mapa</button></div></div><MapView className="development-map" onLotSelect={openLot} /></section>
-    <section className="lot-catalog-panel"><div className="section-heading"><div><p className="eyebrow">CATÁLOGO OFICIAL</p><h2>Lotes por quadra</h2><p>{lots.length} lotes cadastrados · selecione um para abrir a ficha.</p></div><span className="map-hint">Valores oficiais da tabela</span></div>
-      {lots.length ? <TreeProvider defaultExpandedIds={Object.keys(groups)}><TreeView>{Object.entries(groups).sort(([a], [b]) => a.localeCompare(b, 'pt-BR')).map(([quadra, items]) => <TreeNode nodeId={quadra} key={quadra}>
-        <TreeNodeTrigger hasChildren><TreeLabel>{quadra}<small>{items.length} lotes</small></TreeLabel></TreeNodeTrigger>
-        <TreeNodeContent>{items.slice().sort((a, b) => Number(a.lot) - Number(b.lot)).map(lot => <TreeNode nodeId={`${quadra}:${lot.id}`} level={1} key={lot.id}><TreeNodeTrigger onSelect={() => openLot({ number: lot.lot, lotId: lot.id })}><TreeLabel>{lot.label}<small>{Number(lot.area || 0).toLocaleString('pt-BR')} m² · {money(lot.price)}</small></TreeLabel><span className={`lot-status status-${String(lot.status || 'Disponível').toLowerCase().replaceAll(' ', '-')}`}>{lot.status || 'Disponível'}</span></TreeNodeTrigger></TreeNode>)}</TreeNodeContent>
-      </TreeNode>)}</TreeView></TreeProvider> : <p className="empty-lots">Nenhum lote no catálogo.</p>}</section>
-    {isLocalDev() && <div><button type="button" className="quiet-button" disabled={busy} onClick={addEntryExamples}>Adicionar exemplos locais de entradas</button>{error && !selection && <p className="error-message" role="alert">{error}</p>}</div>}
-    <LotBalanceTable lots={lots} rules={rules} />
-    {selection && <div className="modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setSelection(null); }}><section className="lot-modal" role="dialog" aria-modal="true" aria-labelledby="lot-modal-title"><div className="form-heading"><div><p className="eyebrow">FICHA DO LOTE</p><h2 id="lot-modal-title">{selected?.label || `Lote ${selection.number}`}</h2></div><button type="button" className="quiet-button" onClick={() => setSelection(null)}>Fechar</button></div>
+    <div className="development-map-layout">
+    <section className="development-map-panel"><div className="section-heading"><div><p className="eyebrow">PLANTA INTERATIVA</p><h2>Mapa do loteamento</h2><p>Toque em um lote para registrar entrada e situação.</p></div><div className="map-heading-actions"><span className="map-hint">Ctrl + roda do mouse para zoom</span><button type="button" className="quiet-button" onClick={() => searchRef.current?.focus()}>Buscar lote</button><button type="button" className="quiet-button map-print-trigger" onClick={() => setPrintMapOpen(true)}><Printer size={15} /> Imprimir mapa</button></div></div><MapView className="development-map" onLotSelect={openLot} zoomControls /></section>
+    {selection && <section className="lot-modal lot-detail-panel" aria-labelledby="lot-modal-title"><div className="form-heading"><div><p className="eyebrow">FICHA DO LOTE</p><h2 id="lot-modal-title" ref={detailHeadingRef} tabIndex={-1}>{selected?.label || `Lote ${selection.number}`}</h2></div><button type="button" className="quiet-button" onClick={() => setSelection(null)}>Fechar</button></div>
       {candidates.length > 1 && <label className="lot-choice">Escolha a quadra<select value={selected?.id || ''} onChange={event => { setChoice(event.target.value); setStatus(lots.find(lot => lot.id === event.target.value)?.status || 'Disponível'); }}><option value="">Selecione o lote</option>{candidates.map(lot => <option value={lot.id} key={lot.id}>{lot.label} · {lot.quadra}</option>)}</select></label>}
-      {selected ? <form onSubmit={save}><div className="lot-facts"><span>Quadra<strong>{selected.quadra}</strong></span><span>Área<strong>{Number(selected.area || 0).toLocaleString('pt-BR')} m²</strong></span><span>Preço oficial<strong>{money(selected.price)}</strong></span><span>Entradas recebidas<strong>{money(selected.received)}</strong></span></div><label>Situação<select value={status} onChange={event => setStatus(event.target.value)}>{['Disponível', 'Reservado', 'Vendido', 'Bloqueado'].map(value => <option key={value}>{value}</option>)}</select></label><LotEntryFields entry={entry} onChange={setEntry} />{error && <p className="error-message" role="alert">{error}</p>}<div className="form-actions"><button type="button" className="quiet-button" onClick={() => setSelection(null)}>Cancelar</button><button className="primary-button" disabled={busy}>{busy ? 'Salvando…' : 'Salvar lote'}</button></div></form> : <p className="empty-lots">Há mais de um lote com este número. Escolha a quadra para continuar.</p>}</section></div>}
+      {selected ? <form onSubmit={save}><div className="lot-facts"><span>Quadra<strong>{selected.quadra}</strong></span><span>Área<strong>{Number(selected.area || 0).toLocaleString('pt-BR')} m²</strong></span><span>Preço oficial<strong>{money(selected.price)}</strong></span><span>Entradas recebidas<strong>{money(selected.received)}</strong></span></div><label>Situação<select value={status} onChange={event => setStatus(event.target.value)}>{['Disponível', 'Reservado', 'Vendido', 'Bloqueado'].map(value => <option key={value}>{value}</option>)}</select></label><LotEntryFields entry={entry} onChange={setEntry} />{error && <p className="error-message" role="alert">{error}</p>}<div className="form-actions"><button type="button" className="quiet-button" onClick={() => setSelection(null)}>Cancelar</button><button className="primary-button" disabled={busy}>{busy ? 'Salvando…' : 'Salvar lote'}</button></div></form> : <p className="empty-lots">Há mais de um lote com este número. Escolha a quadra para continuar.</p>}</section>}
+    </div>
+    <div className="development-summary">
+    <section className="lot-catalog-panel"><div className="section-heading"><div><p className="eyebrow">CATÁLOGO OFICIAL</p><h2>Lotes por quadra</h2><p>{lots.length} lotes cadastrados · selecione um para abrir a ficha.</p></div><span className="map-hint">Valores oficiais da tabela</span></div>
+      <div className="lot-catalog-filters">
+        <label>Quadra ou lote<input ref={searchRef} type="search" value={lotSearch} onChange={event => { setLotSearch(event.target.value); setCatalogOpen(true); }} placeholder="Ex.: QA, QA-01 ou 01" /></label>
+        {filtering && <button type="button" className="quiet-button" onClick={() => { setLotSearch(''); setStatusFilter(''); searchRef.current?.focus(); }}>Limpar filtros</button>}
+      </div>
+      <div className="lot-status-filters" role="group" aria-label="Filtrar por situação">
+        {[['', lots.length], ...statusCounts].map(([value, count]) => <button key={value} type="button" className="quiet-button" aria-pressed={statusFilter === value} onClick={() => { setStatusFilter(value); setCatalogOpen(true); }}><span>{value || 'Todas'}</span><strong>{count}</strong></button>)}
+      </div>
+      {filtering && <p className="lot-catalog-count" role="status">{visibleLots.length} {visibleLots.length === 1 ? 'lote encontrado' : 'lotes encontrados'}</p>}
+      <div><button type="button" className="quiet-button" aria-expanded={catalogOpen} aria-controls={catalogId} onClick={() => setCatalogOpen(open => !open)}>{catalogOpen ? 'Recolher lista de lotes' : 'Expandir lista de lotes'}</button></div>
+      <div id={catalogId} hidden={!catalogOpen}>
+      {visibleLots.length ? <TreeProvider key={filtering ? Object.keys(groups).sort().join('|') : 'catalog'} defaultExpandedIds={Object.keys(groups)}><TreeView aria-label="Lotes por quadra">{Object.entries(groups).sort(([a], [b]) => a.localeCompare(b, 'pt-BR')).map(([quadra, items]) => <TreeNode nodeId={quadra} key={quadra}>
+        <TreeNodeTrigger hasChildren><TreeLabel>{quadra}<small>{items.length} {items.length === 1 ? 'lote' : 'lotes'}</small></TreeLabel></TreeNodeTrigger>
+        <TreeNodeContent>{items.slice().sort((a, b) => Number(a.lot) - Number(b.lot)).map(lot => <TreeNode nodeId={`${quadra}:${lot.id}`} level={1} key={lot.id}><TreeNodeTrigger onSelect={() => openLot({ number: lot.lot, catalogId: lot.id })}><TreeLabel>{lot.label}<small>{Number(lot.area || 0).toLocaleString('pt-BR')} m² · {money(lot.price)}</small></TreeLabel><span className={`lot-status status-${String(lotStatus(lot)).toLowerCase().replaceAll(' ', '-')}`}>{lotStatus(lot)}</span></TreeNodeTrigger></TreeNode>)}</TreeNodeContent>
+      </TreeNode>)}</TreeView></TreeProvider> : <p className="empty-lots">{filtering ? 'Nenhum lote corresponde aos filtros.' : 'Nenhum lote no catálogo.'}</p>}</div></section>
+    <LotBalanceTable lots={lots} rules={rules} />
+    </div>
+    {isLocalDev() && <div><button type="button" className="quiet-button" disabled={busy} onClick={addEntryExamples}>Adicionar exemplos locais de entradas</button>{error && !selection && <p className="error-message" role="alert">{error}</p>}</div>}
     {printMapOpen && createPortal(<div className="map-print-backdrop" role="presentation"><section className="progression-modal" role="dialog" aria-modal="true" aria-labelledby="progression-modal-title"><header className="progression-modal-header"><div><p className="eyebrow">IMPRESSÃO DO MAPA</p><h2 id="progression-modal-title">Preparar mapa da obra</h2></div><button type="button" className="quiet-button" onClick={() => setPrintMapOpen(false)}>Fechar</button></header><ProgressionPage {...progression} /></section></div>, document.body)}
   </div>;
 }
