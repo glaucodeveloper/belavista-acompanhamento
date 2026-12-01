@@ -126,7 +126,24 @@ export async function mountLotMap(host, { onLotSelect, onStreetSelect, onSocialA
     button.addEventListener('click', () => zoomAt(factor, host.clientWidth / 2, host.clientHeight / 2));
     return button;
   });
-  if (zoomControls) controls.append(...zoomButtons, fitButton);
+  if (zoomControls) {
+    const zoomGroup = document.createElement('div');
+    zoomGroup.className = 'map-zoom-group';
+    zoomGroup.setAttribute('role', 'group');
+    zoomGroup.setAttribute('aria-label', 'Zoom');
+    zoomGroup.append(...zoomButtons);
+
+    const viewGroup = document.createElement('div');
+    viewGroup.className = 'map-framing-group';
+    viewGroup.setAttribute('role', 'group');
+    viewGroup.setAttribute('aria-label', 'Enquadramento');
+    const resetButton = document.createElement('button');
+    resetButton.type = 'button';
+    resetButton.textContent = 'Vista inicial';
+    resetButton.addEventListener('click', () => resetView());
+    viewGroup.append(resetButton, fitButton);
+    controls.append(zoomGroup, viewGroup);
+  }
   const navigation = zoomControls ? controls : fitButton;
   navigation.addEventListener('pointerdown', event => event.stopPropagation());
   svg.querySelectorAll('[data-lot-id], [data-street-segment-id]').forEach(area => { area.style.pointerEvents = 'all'; area.style.cursor = 'pointer'; });

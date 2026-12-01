@@ -1357,6 +1357,7 @@ export function AssistantChatbox({
             }}
           />
           <input ref={audioInputRef} type="file" accept="audio/*" hidden onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) transcribeAudio(file); }} />
+          <div className="chat-input-tools" role="group" aria-label="Anexos e câmera">
           <button
             className="attach-button"
             type="button"
@@ -1376,11 +1377,15 @@ export function AssistantChatbox({
             <Camera size={16} aria-hidden="true" />
             <span> Câmera</span>
           </button>
+          </div>
+          <div className="chat-input-tools" role="group" aria-label="Voz e áudio">
           <button className="camera-button voice-button" type="button" onClick={toggleVoice} disabled={voiceState === 'loading' || voiceState === 'transcribing'} aria-label={voiceState === 'recording' ? 'Parar gravação' : 'Gravar mensagem de voz'}>
             {voiceState === 'recording' ? <Square size={16} aria-hidden="true" /> : <Mic size={16} aria-hidden="true" />}
             <span>{voiceState === 'recording' ? ' Parar' : ' Voz'}</span>
           </button>
           <button className="camera-button voice-file-button" type="button" onClick={() => audioInputRef.current?.click()} disabled={voiceState !== 'idle'} aria-label="Transcrever arquivo de áudio"><span>Áudio</span></button>
+          </div>
+          <div className="chat-submit-row">
           <span className="chat-hint">Imagem até 8 MB para leitura NVIDIA</span>
           <button
             className="send-button"
@@ -1389,6 +1394,7 @@ export function AssistantChatbox({
           >
             {busy ? "Guardando…" : "Enviar"} <span aria-hidden="true">↑</span>
           </button>
+          </div>
         </div>
         {voiceState !== 'idle' && <p className="chat-voice-status" role="status">{voiceState === 'recording' ? 'Gravando. Toque em Parar para transcrever.' : voiceState === 'loading' ? `Preparando o modelo de voz${voiceProgress == null ? '…' : ` · ${voiceProgress}%`}` : 'Transcrevendo no dispositivo…'}</p>}
       </form>

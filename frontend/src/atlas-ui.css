@@ -1,0 +1,285 @@
+:root {
+  --atlas-paper: #fafbfa;
+  --atlas-canvas: #edf0ee;
+  --atlas-surface: #fff;
+  --atlas-ink: #1e2723;
+  --atlas-muted: #46554e;
+  --atlas-rule: #bdc9c2;
+  --atlas-accent: #245844;
+  --atlas-accent-ink: #fff;
+  --atlas-selected: #e1e9df;
+  --atlas-focus: #216347;
+  --atlas-display: Georgia, "Noto Serif", "Times New Roman", serif;
+}
+
+html[data-theme="dark"] {
+  --atlas-paper: #1c241f;
+  --atlas-canvas: #151d19;
+  --atlas-surface: #252f29;
+  --atlas-ink: #edf2ef;
+  --atlas-muted: #becbc3;
+  --atlas-rule: #4e6055;
+  --atlas-accent: #a9d6bd;
+  --atlas-accent-ink: #17271d;
+  --atlas-selected: #34453b;
+  --atlas-focus: #a9d6bd;
+}
+
+html:root :is(.app-shell, .login-shell, .atlas-desktop .workspace) {
+  background: var(--atlas-paper);
+  color: var(--atlas-ink);
+}
+
+html:root .atlas-desktop { background: var(--atlas-canvas); }
+html:root .atlas-desktop .workspace { border-radius: 0; }
+html:root .atlas-desktop .atlas-desktop-sidebar {
+  background: var(--atlas-canvas);
+  color: var(--atlas-ink);
+  border-right: 1px solid var(--atlas-rule);
+}
+.atlas-desktop .atlas-desktop-brand { padding-bottom: 24px; }
+.atlas-desktop .atlas-desktop-sidebar nav { display: grid; align-content: start; gap: 8px; }
+.atlas-desktop .atlas-desktop-sidebar .atlas-desktop-link { min-height: 44px; gap: 12px; }
+.atlas-desktop .stage-navigation-children { padding-block: 6px; }
+.atlas-desktop .stage-navigation-children button { min-height: 36px; }
+.atlas-desktop .atlas-desktop-brand strong {
+  font: 700 28px/.9 var(--atlas-display);
+  letter-spacing: -.035em;
+}
+html:root .atlas-desktop :is(.atlas-desktop-brand small, .atlas-desktop-section, .atlas-desktop-account small) { color: var(--atlas-muted); }
+html:root .atlas-desktop :is(.atlas-desktop-section strong, .atlas-desktop-account strong) { color: var(--atlas-ink); }
+html:root .atlas-desktop .atlas-desktop-mark { background: var(--atlas-accent); color: var(--atlas-accent-ink); border-radius: 0; }
+html:root .atlas-desktop :is(.atlas-desktop-link, .stage-navigation-expand, .stage-navigation-children button, .atlas-desktop-account button) {
+  border-radius: 2px;
+  color: var(--atlas-ink);
+}
+html:root .atlas-desktop :is(.atlas-desktop-link, .stage-navigation-children button):is(:hover, [aria-current="page"]) {
+  background: var(--atlas-selected);
+  box-shadow: none;
+  color: var(--atlas-ink);
+}
+html:root .atlas-desktop :is(.atlas-desktop-section, .atlas-desktop-account) { border-color: var(--atlas-rule); }
+html:root .atlas-desktop .atlas-desktop-link svg { flex: 0 0 auto; color: var(--atlas-accent); }
+html:root .atlas-desktop:has(.assistant-drawer[data-open="true"]) .atlas-desktop-sidebar:is(:hover, :has(:focus-visible)) {
+  background: var(--atlas-canvas);
+}
+
+html:root :is(.page-header, .bottom-tabs, .top-menu-dropdown, .assistant-rail) {
+  border-color: var(--atlas-rule);
+  background: var(--atlas-paper);
+}
+html:root .page-header { border-bottom: 1px solid var(--atlas-ink); }
+.page-brand .eyebrow { color: var(--atlas-accent); font-size: 10px; letter-spacing: .13em; }
+html:root :is(.page-header h1, .page-intro h2, .section-heading h2, .lot-catalog-header h2,
+  .lot-modal h2, .period-balance h2, .agenda-month-toolbar h3, .agenda-day-heading h3,
+  .stage-summary-card h2, .transfer-period-summary h3, .login-card h1, .login-message h2) {
+  font-family: var(--atlas-display);
+  font-weight: 500;
+  letter-spacing: -.025em;
+  line-height: 1.08;
+  color: var(--atlas-ink);
+  text-wrap: balance;
+}
+html:root .app-shell .page-header h1 { font-size: clamp(25px, 2.6vw, 36px); }
+html:root .app-shell .page-intro h2 { font-size: clamp(23px, 2.5vw, 32px); }
+html:root :is(.section-heading h2, .lot-catalog-header h2, .lot-modal h2, .development-summary .period-balance h2) { font-size: clamp(19px, 2.15vw, 26px); }
+html:root :is(.page-intro p:last-child, .section-heading p:last-child, .lot-catalog-header p, .login-copy, .sync-state) {
+  color: var(--atlas-muted);
+}
+.page-intro > div:first-child { min-width: 0; }
+.entity-command-row, .entity-query, .entity-period-tools {
+  min-width: 0;
+  padding-block: 10px;
+  border-top: 1px solid var(--atlas-rule);
+}
+.entity-command-row, .entity-query {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 10px;
+}
+.entity-command-row button { display: inline-flex; align-items: center; gap: 7px; }
+.entity-query .search-field { flex: 1 1 240px; }
+.entity-query .data-count { margin-inline-start: auto; }
+.entity-period-tools { display: grid; gap: 12px; }
+.stage-items-card > .entity-command-row { margin-inline: 12px; }
+.partner-settings-card .form-actions { padding-top: 10px; border-top: 1px solid var(--atlas-rule); }
+.chat-actions { align-items: flex-start; }
+.chat-input-tools, .chat-submit-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.chat-input-tools + .chat-input-tools { border-inline-start: 1px solid var(--atlas-rule); padding-inline-start: 10px; }
+.chat-submit-row { flex: 1 1 100%; justify-content: space-between; padding-top: 8px; border-top: 1px solid var(--atlas-rule); }
+.chat-submit-row .send-button { margin-inline-start: auto; }
+:is(.page-intro p:last-child, .login-copy) { max-inline-size: 64ch; }
+.page-intro .eyebrow,
+.development-map-panel .eyebrow,
+.lot-detail-panel .eyebrow,
+.period-balance header .eyebrow { display: none; }
+html:root .app-shell .page-content { padding-top: 16px; }
+
+html:root :is(
+  .development-map-panel, .lot-catalog-panel, .lot-detail-panel, .period-balance,
+  .stage-activity-overview, .stage-summary-card, .stage-items-card,
+  .stage-field-evidence-card, .stage-period-balance, .transfer-period-summary,
+  .agenda-calendar-panel, .agenda-day-panel, .partner-settings-card,
+  .material-invoice-totals, .progression-sidebar, .assistant-drawer, .assistant-chat
+) {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--atlas-rule);
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--atlas-ink);
+}
+
+html:root .development-map-panel { border-top: 0; }
+html:root .development-map-panel > .section-heading { padding: 0 0 16px; }
+.development-map-panel > .map-heading-actions {
+  gap: 10px;
+  padding-block: 10px;
+  border-top: 1px solid var(--atlas-rule);
+}
+.development-map-panel .map-hint { margin-inline-start: auto; }
+.development-map-panel .map-view-controls {
+  inset: 8px 8px auto;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+.map-view-controls :is(.map-zoom-group, .map-framing-group) { display: flex; gap: 4px; }
+.map-view-controls button {
+  min-height: 36px;
+  padding-inline: 8px;
+  border: 1px solid var(--atlas-rule);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.map-zoom-group button { min-width: 36px; font-size: 16px; }
+.map-view-controls .map-fit-control { position: static; }
+.map-view-controls button:disabled { opacity: .55; cursor: default; }
+html:root .lot-map.development-map { border-radius: 0; }
+html:root .development-summary { gap: 16px; }
+html:root .development-summary > :is(.lot-catalog-panel, .period-balance) { padding: 14px 0 0; }
+html:root .lot-detail-panel { padding-inline: 0; }
+html:root .lot-facts span { background: transparent; border: 0; border-bottom: 1px solid var(--atlas-rule); border-radius: 0; }
+html:root .lot-facts strong { color: var(--atlas-ink); }
+
+html:root :is(.table-wrap, .agenda-calendar-panel) { border-radius: 0; }
+html:root .table-wrap { background: transparent; border: 0; border-block: 1px solid var(--atlas-rule); }
+html:root .table-wrap th { background: var(--atlas-canvas); color: var(--atlas-muted); }
+html:root .table-wrap td { border-color: var(--atlas-rule); color: var(--atlas-ink); }
+html:root .table-wrap tbody tr:hover { background: var(--atlas-surface); }
+.table-wrap :is(th, td), .lot-status-filters strong, .period-balance-total strong { font-variant-numeric: tabular-nums; }
+
+html:root .agenda-day { background: var(--atlas-surface); border-color: var(--atlas-rule); }
+html:root .agenda-day.is-outside { background: var(--atlas-canvas); }
+html:root .agenda-day.is-selected { background: var(--atlas-selected); }
+html:root .agenda-day .agenda-day-number { color: var(--atlas-ink); }
+html:root .agenda-day.is-outside .agenda-day-number { color: var(--atlas-muted); }
+html:root .agenda-day.is-today .agenda-day-number { box-shadow: inset 0 0 0 1px var(--atlas-accent); }
+html:root .agenda-day.is-selected .agenda-day-number { background: var(--atlas-accent); color: var(--atlas-accent-ink); }
+html:root .agenda-event-chip { background: var(--atlas-selected); color: var(--atlas-ink); border-radius: 2px; }
+html:root .agenda-event-chip span { color: var(--atlas-muted); }
+
+html:root :is(.agenda-weekday, .login-access, .chat-composer) {
+  background: var(--atlas-canvas);
+  border-color: var(--atlas-rule);
+  color: var(--atlas-muted);
+}
+html:root :is(.bottom-tab.is-active, .top-menu-item[aria-current="page"], .lot-status-filters button[aria-pressed="true"]) {
+  background: var(--atlas-selected);
+  color: var(--atlas-ink);
+}
+html:root :is(.lot-status-filters button[aria-pressed="true"], .map-view-controls button) {
+  border-color: var(--atlas-rule);
+  box-shadow: none;
+}
+html:root .primary-button {
+  background: var(--atlas-accent);
+  border-color: var(--atlas-accent);
+  border-radius: 2px;
+  color: var(--atlas-accent-ink);
+}
+html:root .primary-button:hover:not(:disabled) { filter: brightness(.92); }
+html:root :is(.quiet-button:not(.danger-button), .map-view-controls button, .theme-toggle, .top-menu-trigger) {
+  background: var(--atlas-surface);
+  border-color: var(--atlas-rule);
+  border-radius: 2px;
+  color: var(--atlas-ink);
+}
+html:root .quiet-button:not(.danger-button):hover:not(:disabled) { background: var(--atlas-canvas); }
+html:root .lot-status-filters .quiet-button[aria-pressed="true"] {
+  background: var(--atlas-selected);
+  border-color: var(--atlas-accent);
+}
+.quiet-button, .primary-button, .bottom-tab, .top-menu-item { touch-action: manipulation; }
+html:root .bottom-tabs { column-gap: 10px; }
+html:root .bottom-tab { border-radius: 2px; color: var(--atlas-ink); gap: 6px; }
+html:root .top-menu-dropdown { border-radius: 4px; padding: 8px; }
+.top-menu-dropdown .top-menu-item { min-height: 44px; gap: 10px; }
+.top-menu-dropdown .top-menu-item + .top-menu-item { margin-top: 4px; }
+.lot-catalog-header > div { min-width: 0; }
+
+html:root :is(.login-card, .page-content, .assistant-drawer, [role="dialog"]) :is(input:not([type="checkbox"], [type="radio"], [type="color"], [type="range"], [type="file"]), select, textarea) {
+  background: var(--atlas-surface);
+  color: var(--atlas-ink);
+  border-color: var(--atlas-rule);
+  border-radius: 2px;
+}
+html:root :is(.app-shell, .login-shell, [role="dialog"]) :is(button, input, select, textarea, a):focus-visible {
+  outline: 2px solid var(--atlas-focus);
+  outline-offset: 2px;
+}
+html:root :is(.agenda-modal, .progression-modal, .transfer-modal, .stage-item-edit-dialog, .stage-move-dialog, .stage-edit-dialog) {
+  background: var(--atlas-paper);
+  border: 1px solid var(--atlas-rule);
+  border-radius: 4px;
+  color: var(--atlas-ink);
+}
+.agenda-modal :is(.agenda-form, .agenda-event-details) {
+  grid-auto-rows: max-content;
+  align-content: start;
+}
+
+html:root .login-visual { background: #17392d; }
+html:root .login-message h2 { color: #fff; font-size: clamp(32px, 4vw, 58px); }
+html:root .login-card {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--atlas-ink);
+  border-radius: 0;
+  box-shadow: none;
+  max-inline-size: 430px;
+  padding-inline: 0;
+}
+html:root .login-card h1 { font-size: clamp(27px, 3vw, 39px); margin-block: 0; }
+.login-device { border: 0; padding-inline: 0; }
+html:root .login-device strong { color: var(--atlas-accent); }
+
+@media (max-width: 720px) {
+  html:root .app-shell .page-content { padding-top: 12px; }
+  html:root .login-card { padding-inline: 8px; }
+  .agenda-calendar-panel .agenda-calendar-grid { min-width: 0; }
+  .agenda-calendar-panel .agenda-day { min-height: 66px; padding: 2px; grid-template-rows: auto 1fr; }
+  .agenda-calendar-panel .agenda-day-number { width: min(100%, 42px); height: 40px; border-radius: 2px; }
+  .agenda-calendar-panel .agenda-weekday { padding-inline: 1px; }
+  .entity-query { flex-direction: row; align-items: end; }
+  .entity-query .search-field { flex-basis: 100%; }
+}
+@media (pointer: coarse) {
+  :is(.agenda-month-controls, .lot-status-filters, .map-heading-actions) button { min-height: 44px; }
+  .map-view-controls button { min-height: 44px; }
+  .map-zoom-group button { min-width: 44px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .atlas-desktop .atlas-desktop-link,
+  .top-menu-item,
+  .bottom-tab,
+  .map-heading-actions .quiet-button {
+    transition: background-color 160ms ease-out, color 160ms ease-out, border-color 160ms ease-out;
+  }
+}
